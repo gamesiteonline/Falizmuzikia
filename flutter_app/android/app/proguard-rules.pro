@@ -1,0 +1,4 @@
+-keep class com.ryanheise.audioservice.** { *; }
+-keep class com.ryanheise.just_audio.** { *; }
+-keep class com.lucasjosino.on_audio_query.** { *; }
+-dontwarn com.google.android.exoplayer2.**

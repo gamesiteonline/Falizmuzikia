@@ -1,0 +1,6 @@
+{
+  "name": "FALIZ MUSIC",
+  "description": "Offline-first local music player with Liquid Glass design, real Web Audio equalizer, synchronized LRC lyrics, playlists, and complete Flutter Android source package.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
