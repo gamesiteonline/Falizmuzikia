@@ -22,7 +22,7 @@ export const ArtworkTile: React.FC<ArtworkTileProps> = ({
 
   return (
     <div
-      className={`relative shrink-0 overflow-hidden bg-[#151823] border border-white/10 ${sizeClass} ${radiusClass}`}
+      className={`relative shrink-0 overflow-hidden bg-[#1D1142] border border-[#D8B4FE]/20 ${sizeClass} ${radiusClass}`}
     >
       {!failed ? (
         <img
@@ -35,8 +35,8 @@ export const ArtworkTile: React.FC<ArtworkTileProps> = ({
           }`}
         />
       ) : (
-        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#1B1E2E] to-[#0E1017] text-slate-400">
-          <Disc3 className="w-1/2 h-1/2 opacity-70" />
+        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#35166E] to-[#120A33] text-[#C4B5FD]">
+          <Disc3 className="w-1/2 h-1/2 opacity-80" />
         </div>
       )}
     </div>

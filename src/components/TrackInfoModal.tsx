@@ -26,25 +26,31 @@ export const TrackInfoModal: React.FC<TrackInfoModalProps> = ({ track, onClose }
   ];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-lg rounded-3xl glass-surface-elevated p-6 space-y-5">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-lg rounded-3xl glass-surface-elevated p-6 space-y-5 max-h-[85vh] overflow-y-auto"
+      >
         <div className="flex items-center justify-between">
           <h3 className="text-base font-semibold text-white">Track Information</h3>
           <button
             type="button"
             aria-label="Close"
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-slate-400 hover:text-white"
+            className="w-9 h-9 flex items-center justify-center rounded-full glass-circle-btn text-white"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <dl className="divide-y divide-white/[0.06] text-xs sm:text-sm">
+        <dl className="divide-y divide-white/10 text-xs sm:text-sm">
           {rows.map((row) => (
             <div key={row.label} className="py-2.5 flex items-start justify-between gap-4">
-              <dt className="text-slate-400 shrink-0">{row.label}</dt>
-              <dd className="text-slate-100 text-right break-all font-mono-tabular">
+              <dt className="text-[#C4B5FD] shrink-0">{row.label}</dt>
+              <dd className="text-white text-right break-all font-mono-tabular">
                 {row.value}
               </dd>
             </div>

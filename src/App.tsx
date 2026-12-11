@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { Clock, Home, Library, ListMusic, Settings, X } from 'lucide-react';
 import { CollectionDetailView } from './components/CollectionDetailView';
 import { HomeScreen } from './components/HomeScreen';
@@ -15,8 +16,15 @@ import { PlaylistsScreen } from './components/PlaylistsScreen';
 import { ProfileModal } from './components/ProfileModal';
 import { SettingsScreen } from './components/SettingsScreen';
 import { TrackInfoModal } from './components/TrackInfoModal';
+import { LiquidBottomNav } from './components/ui/LiquidBottomNav';
 import { MusicProvider, useMusic } from './context/MusicContext';
-import type { DetailViewState, LibraryCategory, NavTab, Track } from './types/music';
+import type {
+  DetailViewState,
+  LibraryCategory,
+  NavTab,
+  SettingsSubPage,
+  Track,
+} from './types/music';
 import { APP_ICON_ART, formatDuration } from './utils/formatters';
 
 const NAV_ITEMS: {
@@ -42,7 +50,11 @@ const FalizMusicShell: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>('home');
   const [detailView, setDetailView] = useState<DetailViewState>(null);
   const [focusSearchTrigger, setFocusSearchTrigger] = useState(0);
-  const [libraryInitialCategory, setLibraryInitialCategory] = useState<LibraryCategory | undefined>(undefined);
+  const [libraryInitialCategory, setLibraryInitialCategory] = useState<LibraryCategory | undefined>(
+    undefined,
+  );
+  const [settingsSection, setSettingsSection] = useState<SettingsSubPage>('root');
+  const [settingsTrigger, setSettingsTrigger] = useState(0);
   const [selectedPlaylistId, setSelectedPlaylistId] = useState<string | null>(null);
   const [playlistModalTrack, setPlaylistModalTrack] = useState<Track | null>(null);
   const [inspectTrack, setInspectTrack] = useState<Track | null>(null);
@@ -60,6 +72,7 @@ const FalizMusicShell: React.FC = () => {
       focusSearch?: boolean;
       playlistId?: string;
       category?: LibraryCategory;
+      settingsSection?: SettingsSubPage;
     },
   ) => {
     setDetailView(null);
@@ -75,6 +88,10 @@ const FalizMusicShell: React.FC = () => {
     if (options?.playlistId) {
       setSelectedPlaylistId(options.playlistId);
     }
+    if (tab === 'settings') {
+      setSettingsSection(options?.settingsSection ?? 'root');
+      setSettingsTrigger((c) => c + 1);
+    }
   };
 
   const bgClass =
@@ -82,8 +99,14 @@ const FalizMusicShell: React.FC = () => {
       ? 'faliz-ambient-soft'
       : 'faliz-ambient-bg';
 
+  const stageKey = detailView
+    ? `detail-${detailView.type}-${'name' in detailView ? detailView.name : detailView.id}`
+    : `tab-${activeTab}`;
+
   return (
-    <div className={`min-h-screen ${bgClass} text-white flex flex-col lg:flex-row relative overflow-x-hidden`}>
+    <div
+      className={`min-h-screen ${bgClass} text-white flex flex-col lg:flex-row relative overflow-x-clip`}
+    >
       {/* Desktop Left Glass Rail */}
       <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:shrink-0 lg:sticky lg:top-0 lg:h-screen p-5 border-r border-white/15 bg-[#120A33]/65 backdrop-blur-2xl z-20">
         <div className="flex items-center gap-3 px-2 py-2 mb-6">
@@ -107,14 +130,19 @@ const FalizMusicShell: React.FC = () => {
                 key={item.id}
                 type="button"
                 onClick={() => handleNavigate(item.id)}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-full text-sm font-medium transition-all whitespace-nowrap min-h-[44px] ${
-                  active
-                    ? 'faliz-glow-btn text-white'
-                    : 'text-[#E9D5FF] hover:text-white hover:bg-white/10'
+                className={`relative w-full flex items-center gap-3 px-4 py-3 rounded-full text-sm font-medium transition-colors whitespace-nowrap min-h-[44px] ${
+                  active ? 'text-white' : 'text-[#E9D5FF] hover:text-white hover:bg-white/10'
                 }`}
               >
-                <Icon className="w-5 h-5 shrink-0" />
-                <span>{item.label}</span>
+                {active && (
+                  <motion.span
+                    layoutId="desktop-nav-pill"
+                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                    className="absolute inset-0 rounded-full faliz-glow-btn -z-0"
+                  />
+                )}
+                <Icon className="w-5 h-5 shrink-0 relative z-10" />
+                <span className="relative z-10">{item.label}</span>
               </button>
             );
           })}
@@ -144,7 +172,11 @@ const FalizMusicShell: React.FC = () => {
         </button>
 
         {sleepRemainingSeconds !== null && (
-          <div className="mt-3 rounded-2xl glass-surface p-3 flex items-center justify-between text-xs">
+          <button
+            type="button"
+            onClick={() => handleNavigate('settings', { settingsSection: 'sleep' })}
+            className="mt-3 rounded-2xl glass-surface p-3 flex items-center justify-between text-xs hover:bg-white/15 transition-colors"
+          >
             <span className="inline-flex items-center gap-2 text-[#E9D5FF]">
               <Clock className="w-4 h-4 text-[#EC4899]" />
               <span>Sleep timer</span>
@@ -152,7 +184,7 @@ const FalizMusicShell: React.FC = () => {
             <span className="font-mono-tabular text-white font-semibold">
               {formatDuration(sleepRemainingSeconds)}
             </span>
-          </div>
+          </button>
         )}
       </aside>
 
@@ -163,40 +195,59 @@ const FalizMusicShell: React.FC = () => {
             currentTrack ? 'pb-44 lg:pb-28' : 'pb-28 lg:pb-12'
           }`}
         >
-          {detailView ? (
-            <CollectionDetailView
-              detail={detailView}
-              onBack={() => setDetailView(null)}
-              onOpenDetail={(next) => setDetailView(next)}
-            />
-          ) : (
-            <>
-              {activeTab === 'home' && (
-                <HomeScreen
-                  onNavigate={handleNavigate}
-                  onOpenDetail={(next) => setDetailView(next)}
-                  onOpenProfileModal={() => setProfileModalOpen(true)}
-                />
-              )}
-              {activeTab === 'library' && (
-                <LibraryScreen
-                  focusSearchTrigger={focusSearchTrigger}
-                  initialCategory={libraryInitialCategory}
-                  onNavigate={handleNavigate}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={stageKey}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {detailView ? (
+                <CollectionDetailView
+                  detail={detailView}
+                  onBack={() => setDetailView(null)}
                   onOpenDetail={(next) => setDetailView(next)}
                   onOpenPlaylistModal={setPlaylistModalTrack}
                   onInspectTrack={setInspectTrack}
                 />
+              ) : (
+                <>
+                  {activeTab === 'home' && (
+                    <HomeScreen
+                      onNavigate={handleNavigate}
+                      onOpenDetail={(next) => setDetailView(next)}
+                      onOpenProfileModal={() => setProfileModalOpen(true)}
+                    />
+                  )}
+                  {activeTab === 'library' && (
+                    <LibraryScreen
+                      focusSearchTrigger={focusSearchTrigger}
+                      initialCategory={libraryInitialCategory}
+                      onNavigate={handleNavigate}
+                      onOpenDetail={(next) => setDetailView(next)}
+                      onOpenPlaylistModal={setPlaylistModalTrack}
+                      onInspectTrack={setInspectTrack}
+                    />
+                  )}
+                  {activeTab === 'playlists' && (
+                    <PlaylistsScreen
+                      initialSelectedPlaylistId={selectedPlaylistId}
+                      onNavigate={handleNavigate}
+                    />
+                  )}
+                  {activeTab === 'settings' && (
+                    <SettingsScreen
+                      initialSection={settingsSection}
+                      sectionTrigger={settingsTrigger}
+                      onNavigate={handleNavigate}
+                      onOpenProfileModal={() => setProfileModalOpen(true)}
+                    />
+                  )}
+                </>
               )}
-              {activeTab === 'playlists' && (
-                <PlaylistsScreen
-                  initialSelectedPlaylistId={selectedPlaylistId}
-                  onNavigate={handleNavigate}
-                />
-              )}
-              {activeTab === 'settings' && <SettingsScreen onNavigate={handleNavigate} />}
-            </>
-          )}
+            </motion.div>
+          </AnimatePresence>
         </main>
 
         {/* Desktop Floating Mini Player */}
@@ -215,50 +266,35 @@ const FalizMusicShell: React.FC = () => {
           </div>
         )}
 
-        <nav
-          aria-label="Bottom navigation"
-          className="pointer-events-auto w-full max-w-md glass-bottom-bar rounded-3xl px-2 py-1.5 grid grid-cols-4 items-center"
-        >
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => handleNavigate(item.id)}
-                className={`flex flex-col items-center justify-center gap-1 py-1.5 rounded-2xl transition-all ${
-                  active ? 'text-white' : 'text-[#C4B5FD]/75 hover:text-white'
-                }`}
-              >
-                <div
-                  className={`w-9 h-7 rounded-full flex items-center justify-center transition-all ${
-                    active ? 'faliz-glow-btn text-white' : ''
-                  }`}
-                >
-                  <Icon className="w-4 h-4" />
-                </div>
-                <span className="text-[11px] font-medium">{item.label}</span>
-              </button>
-            );
-          })}
-        </nav>
+        <LiquidBottomNav
+          items={NAV_ITEMS}
+          activeTab={activeTab}
+          onSelect={handleNavigate}
+        />
       </div>
 
       {/* Toast Notification */}
-      {statusMessage && (
-        <div className="fixed top-4 right-4 z-50 max-w-sm rounded-2xl glass-surface-elevated px-4 py-3 flex items-center gap-3 text-xs text-white">
-          <span className="flex-1">{statusMessage}</span>
-          <button
-            type="button"
-            aria-label="Dismiss notification"
-            onClick={clearStatusMessage}
-            className="text-[#C4B5FD] hover:text-white"
+      <AnimatePresence>
+        {statusMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: -12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.2 }}
+            className="fixed top-4 right-4 z-50 max-w-sm rounded-2xl glass-surface-elevated px-4 py-3 flex items-center gap-3 text-xs text-white"
           >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      )}
+            <span className="flex-1">{statusMessage}</span>
+            <button
+              type="button"
+              aria-label="Dismiss notification"
+              onClick={clearStatusMessage}
+              className="text-[#C4B5FD] hover:text-white"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Modals */}
       <NowPlayingModal
@@ -285,8 +321,10 @@ const FalizMusicShell: React.FC = () => {
 
 export default function App() {
   return (
-    <MusicProvider>
-      <FalizMusicShell />
-    </MusicProvider>
+    <MotionConfig reducedMotion="user">
+      <MusicProvider>
+        <FalizMusicShell />
+      </MusicProvider>
+    </MotionConfig>
   );
 }

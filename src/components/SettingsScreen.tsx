@@ -1,9 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ChevronLeft,
+  Check,
   ChevronRight,
   Clock,
-  Download,
+  FileCheck2,
   FolderX,
   HardDrive,
   Info,
@@ -11,20 +11,31 @@ import {
   Play,
   RotateCcw,
   Search,
+  Share2,
+  ShieldCheck,
   Sliders,
   Trash2,
+  User,
+  X,
 } from 'lucide-react';
 import { useMusic } from '../context/MusicContext';
-import { EQ_PRESETS } from '../services/db';
-import type { AccentTheme, EqPresetName, NavTab, RepeatMode } from '../types/music';
+import type {
+  AccentTheme,
+  EqPresetName,
+  NavTab,
+  RepeatMode,
+  SettingsSubPage,
+} from '../types/music';
 import { APP_ICON_ART, formatDuration, formatFileSize } from '../utils/formatters';
 import { FileImportTrigger } from './FileImportTrigger';
+import { GlassSwitch, PageHeader } from './ui/GlassPrimitives';
 
 interface SettingsScreenProps {
+  initialSection?: SettingsSubPage;
+  sectionTrigger?: number;
   onNavigate?: (tab: NavTab) => void;
+  onOpenProfileModal?: () => void;
 }
-
-type SettingsSubPage = 'root' | 'equalizer' | 'playback' | 'scan' | 'storage' | 'appearance' | 'about';
 
 const BAND_LABELS = ['60 Hz', '230 Hz', '910 Hz', '3.6 kHz', '14 kHz'];
 const PRESET_LIST: EqPresetName[] = [
@@ -38,7 +49,70 @@ const PRESET_LIST: EqPresetName[] = [
   'Vocal',
 ];
 
-export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) => {
+const SOCIAL_LINKS: {
+  id: string;
+  label: string;
+  handle: string;
+  href: string;
+  iconSrc: string;
+  external: boolean;
+}[] = [
+  {
+    id: 'whatsapp',
+    label: 'WhatsApp',
+    handle: '+255 796 339 436',
+    href: 'https://wa.me/255796339436?s=t',
+    iconSrc: '/assets/aistudio/download__2__f82bf86b.png',
+    external: true,
+  },
+  {
+    id: 'instagram',
+    label: 'Instagram',
+    handle: '@ard.sing',
+    href: 'https://www.instagram.com/ard.sing',
+    iconSrc: '/assets/aistudio/download_638288a0.png',
+    external: true,
+  },
+  {
+    id: 'tiktok',
+    label: 'TikTok',
+    handle: '@gamesiteonline',
+    href: 'https://www.tiktok.com/@gamesiteonline',
+    iconSrc: '/assets/aistudio/1yaMcZljvS49tzIx_3fac76fe.webp',
+    external: true,
+  },
+  {
+    id: 'facebook',
+    label: 'Facebook',
+    handle: 'Profile',
+    href: 'https://www.facebook.com/profile.php?id=61555020317398',
+    iconSrc: '/assets/aistudio/download__3__33006677.png',
+    external: true,
+  },
+  {
+    id: 'youtube',
+    label: 'YouTube',
+    handle: '@gamesiteonline',
+    href: 'https://youtube.com/@gamesiteonline?si=F28fRkA90qVoCdyE',
+    iconSrc: '/assets/aistudio/download__1__4929f92c.png',
+    external: true,
+  },
+  {
+    id: 'email',
+    label: 'Email',
+    handle: 'gamesiteonlinetz@gmail.com',
+    href: 'mailto:gamesiteonlinetz@gmail.com',
+    iconSrc: '/assets/aistudio/download__4__2d03c56e.png',
+    external: false,
+  },
+];
+
+export const SettingsScreen: React.FC<SettingsScreenProps> = ({
+  initialSection,
+  sectionTrigger,
+  onNavigate,
+  onOpenProfileModal,
+}) => {
   const {
     tracks,
     preferences,
@@ -55,10 +129,22 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
     removeExcludedFolder,
   } = useMusic();
 
-  const [subPage, setSubPage] = useState<SettingsSubPage>('root');
+  const [subPage, setSubPage] = useState<SettingsSubPage>(initialSection ?? 'root');
   const [customMinutes, setCustomMinutes] = useState('25');
   const [excludeInput, setExcludeInput] = useState('');
   const [profileNameDraft, setProfileNameDraft] = useState(preferences.profileName);
+  const [legalModal, setLegalModal] = useState<'privacy' | 'terms' | null>(null);
+  const [shareCopied, setShareCopied] = useState(false);
+
+  useEffect(() => {
+    if (initialSection) {
+      setSubPage(initialSection);
+    }
+  }, [initialSection, sectionTrigger]);
+
+  useEffect(() => {
+    setProfileNameDraft(preferences.profileName);
+  }, [preferences.profileName]);
 
   const totalBytes = useMemo(
     () => tracks.reduce((sum, t) => sum + (t.fileSize || 0), 0),
@@ -71,48 +157,38 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
     updateEqSettings({ preset: 'Custom', bands: nextBands });
   };
 
-  const renderHeader = (title: string, backToRoot = false) => (
-    <header className="flex items-center justify-between gap-4 pt-1 pb-2">
-      <button
-        type="button"
-        aria-label="Back"
-        onClick={() => (backToRoot ? setSubPage('root') : onNavigate?.('home'))}
-        className="w-11 h-11 rounded-full glass-circle-btn flex items-center justify-center text-white"
-      >
-        <ChevronLeft className="w-5 h-5" />
-      </button>
-      <h1 className="text-lg sm:text-xl font-semibold text-white">{title}</h1>
-      <div className="w-11" />
-    </header>
-  );
-
   if (subPage === 'equalizer') {
     return (
       <div className="space-y-6 pb-10">
-        {renderHeader('Equalizer', true)}
+        <PageHeader
+          title="Equalizer"
+          backLabel="Back to Settings"
+          onBack={() => setSubPage('root')}
+        />
 
-        <section className="rounded-3xl glass-surface-elevated p-6 space-y-6">
+        <section className="rounded-[24px] glass-surface-elevated p-5 sm:p-6 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-white">5-Band Graphic Equalizer</h2>
-              <p className="text-xs text-[#C4B5FD]">
-                Real-time Web Audio biquad filters, Bass Boost & Stereo Virtualizer
+              <p className="text-xs text-[#C4B5FD] mt-0.5">
+                Real-time Web Audio biquad filters, Bass Boost &amp; Stereo Virtualizer
               </p>
             </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => updateEqSettings({ enabled: !eqSettings.enabled })}
-                className={`px-4 py-2 rounded-full text-xs font-semibold min-h-[38px] ${
-                  eqSettings.enabled ? 'faliz-glow-btn text-white' : 'glass-surface text-[#C4B5FD]'
-                }`}
-              >
-                {eqSettings.enabled ? 'Enabled' : 'Bypassed'}
-              </button>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-[#E9D5FF]">
+                  {eqSettings.enabled ? 'Enabled' : 'Bypassed'}
+                </span>
+                <GlassSwitch
+                  checked={eqSettings.enabled}
+                  onChange={() => updateEqSettings({ enabled: !eqSettings.enabled })}
+                  ariaLabel="Toggle equalizer"
+                />
+              </div>
               <button
                 type="button"
                 onClick={resetEq}
-                className="px-3.5 py-2 rounded-full glass-surface text-xs text-white inline-flex items-center gap-1.5 min-h-[38px]"
+                className="px-3.5 py-2 rounded-full glass-surface text-xs text-white hover:bg-white/15 inline-flex items-center gap-1.5 min-h-[36px]"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset</span>
@@ -127,18 +203,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
                 type="button"
                 disabled={!eqSettings.enabled}
                 onClick={() => applyEqPreset(preset)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-medium disabled:opacity-40 ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-medium disabled:opacity-40 transition-colors ${
                   eqSettings.preset === preset
                     ? 'faliz-glow-btn text-white'
-                    : 'glass-surface text-[#E9D5FF]'
+                    : 'glass-surface text-[#E9D5FF] hover:text-white'
                 }`}
               >
                 {preset}
               </button>
             ))}
             {eqSettings.preset === 'Custom' && (
-              <span className="px-3 py-1.5 text-xs text-[#E879F9]">
-                Custom ({EQ_PRESETS.Custom ? 'Active' : ''})
+              <span className="px-3 py-1.5 rounded-full glass-surface border-[#EC4899]/40 text-xs font-medium text-[#F0ABFC]">
+                Custom Active
               </span>
             )}
           </div>
@@ -175,6 +251,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
               </div>
               <input
                 type="range"
+                aria-label="Bass Boost"
                 min={0}
                 max={100}
                 step={5}
@@ -192,6 +269,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
               </div>
               <input
                 type="range"
+                aria-label="Stereo Virtualizer"
                 min={0}
                 max={100}
                 step={5}
@@ -210,9 +288,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
   if (subPage === 'playback') {
     return (
       <div className="space-y-6 pb-10">
-        {renderHeader('Playback Settings', true)}
+        <PageHeader
+          title="Playback Preferences"
+          backLabel="Back to Settings"
+          onBack={() => setSubPage('root')}
+        />
 
-        <section className="rounded-3xl glass-surface-elevated p-6 space-y-5">
+        <section className="rounded-[24px] glass-surface-elevated p-5 sm:p-6 space-y-5">
           <div className="space-y-2">
             <div className="flex justify-between text-xs">
               <span className="text-sm font-medium text-white">Playback Speed</span>
@@ -222,6 +304,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
             </div>
             <input
               type="range"
+              aria-label="Playback Speed"
               min={0.5}
               max={2}
               step={0.05}
@@ -231,23 +314,19 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
             />
           </div>
 
-          <div className="flex items-center justify-between py-2 border-t border-white/10">
+          <div className="flex items-center justify-between gap-4 py-2.5 border-t border-white/10">
             <div>
               <p className="text-sm font-medium text-white">Default Shuffle</p>
               <p className="text-xs text-[#C4B5FD]">Start sessions with shuffle enabled</p>
             </div>
-            <button
-              type="button"
-              onClick={() => updatePreferences({ defaultShuffle: !preferences.defaultShuffle })}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold ${
-                preferences.defaultShuffle ? 'faliz-glow-btn text-white' : 'glass-surface text-[#C4B5FD]'
-              }`}
-            >
-              {preferences.defaultShuffle ? 'On' : 'Off'}
-            </button>
+            <GlassSwitch
+              checked={preferences.defaultShuffle}
+              onChange={() => updatePreferences({ defaultShuffle: !preferences.defaultShuffle })}
+              ariaLabel="Default Shuffle"
+            />
           </div>
 
-          <div className="flex items-center justify-between py-2 border-t border-white/10">
+          <div className="flex flex-wrap items-center justify-between gap-3 py-2.5 border-t border-white/10">
             <div>
               <p className="text-sm font-medium text-white">Default Repeat Mode</p>
               <p className="text-xs text-[#C4B5FD]">Cycle off, repeat all, or repeat one</p>
@@ -258,10 +337,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
                   key={mode}
                   type="button"
                   onClick={() => updatePreferences({ defaultRepeat: mode })}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium capitalize ${
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-medium capitalize transition-colors ${
                     preferences.defaultRepeat === mode
                       ? 'faliz-glow-btn text-white'
-                      : 'glass-surface text-[#C4B5FD]'
+                      : 'glass-surface text-[#C4B5FD] hover:text-white'
                   }`}
                 >
                   {mode}
@@ -270,100 +349,112 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
             </div>
           </div>
 
-          <div className="flex items-center justify-between py-2 border-t border-white/10">
+          <div className="flex items-center justify-between gap-4 py-2.5 border-t border-white/10">
             <div>
               <p className="text-sm font-medium text-white">Gapless Playback</p>
               <p className="text-xs text-[#C4B5FD]">Seamless transitions between tracks</p>
             </div>
-            <button
-              type="button"
-              onClick={() => updatePreferences({ gaplessPlayback: !preferences.gaplessPlayback })}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold ${
-                preferences.gaplessPlayback ? 'faliz-glow-btn text-white' : 'glass-surface text-[#C4B5FD]'
-              }`}
-            >
-              {preferences.gaplessPlayback ? 'On' : 'Off'}
-            </button>
+            <GlassSwitch
+              checked={preferences.gaplessPlayback}
+              onChange={() => updatePreferences({ gaplessPlayback: !preferences.gaplessPlayback })}
+              ariaLabel="Gapless Playback"
+            />
           </div>
 
-          <div className="flex items-center justify-between py-2 border-t border-white/10">
+          <div className="flex items-center justify-between gap-4 py-2.5 border-t border-white/10">
             <div>
               <p className="text-sm font-medium text-white">Resume Playback on Launch</p>
               <p className="text-xs text-[#C4B5FD]">Restore last track and position after restart</p>
             </div>
-            <button
-              type="button"
-              onClick={() =>
+            <GlassSwitch
+              checked={preferences.resumePlaybackOnLaunch}
+              onChange={() =>
                 updatePreferences({ resumePlaybackOnLaunch: !preferences.resumePlaybackOnLaunch })
               }
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold ${
-                preferences.resumePlaybackOnLaunch
-                  ? 'faliz-glow-btn text-white'
-                  : 'glass-surface text-[#C4B5FD]'
-              }`}
-            >
-              {preferences.resumePlaybackOnLaunch ? 'On' : 'Off'}
-            </button>
+              ariaLabel="Resume Playback on Launch"
+            />
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  if (subPage === 'sleep') {
+    return (
+      <div className="space-y-6 pb-10">
+        <PageHeader
+          title="Sleep Timer"
+          backLabel="Back to Settings"
+          onBack={() => setSubPage('root')}
+        />
+
+        <section className="rounded-[24px] glass-surface-elevated p-5 sm:p-6 space-y-5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#EC4899]/35 to-[#A855F7]/35 border border-white/20 flex items-center justify-center text-white">
+                <Clock className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-base font-semibold text-white">Auto-Stop Playback</h2>
+                <p className="text-xs text-[#C4B5FD]">
+                  Pause music automatically when the countdown finishes
+                </p>
+              </div>
+            </div>
+            {sleepRemainingSeconds !== null && (
+              <span className="text-base font-mono-tabular font-semibold text-[#F0ABFC]">
+                {formatDuration(sleepRemainingSeconds)}
+              </span>
+            )}
           </div>
 
-          {/* Sleep Timer */}
-          <div className="pt-3 border-t border-white/10 space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#EC4899]" />
-                <span className="text-sm font-semibold text-white">Sleep Timer</span>
-              </div>
-              {sleepRemainingSeconds !== null && (
-                <span className="text-sm font-mono-tabular font-semibold text-[#E879F9]">
-                  {formatDuration(sleepRemainingSeconds)}
-                </span>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {[15, 30, 45, 60].map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => startSleepTimer(m)}
-                  className="px-4 py-2 rounded-full glass-surface text-xs font-medium text-white hover:bg-white/15"
-                >
-                  {m} min
-                </button>
-              ))}
-              {sleepRemainingSeconds !== null && (
-                <button
-                  type="button"
-                  onClick={cancelSleepTimer}
-                  className="px-4 py-2 rounded-full bg-rose-500/20 text-xs font-medium text-rose-200"
-                >
-                  Cancel
-                </button>
-              )}
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const parsed = parseInt(customMinutes, 10);
-                if (!Number.isNaN(parsed) && parsed > 0) startSleepTimer(parsed);
-              }}
-              className="flex items-center gap-2"
-            >
-              <input
-                type="number"
-                min={1}
-                max={480}
-                value={customMinutes}
-                onChange={(e) => setCustomMinutes(e.target.value)}
-                className="h-10 w-24 px-3 rounded-full glass-input text-sm text-white font-mono-tabular"
-              />
+          <div className="flex flex-wrap gap-2">
+            {[15, 30, 45, 60, 90].map((m) => (
               <button
-                type="submit"
-                className="h-10 px-4 rounded-full faliz-glow-btn text-xs font-semibold text-white"
+                key={m}
+                type="button"
+                onClick={() => startSleepTimer(m)}
+                className="px-4 py-2 rounded-full glass-surface text-xs font-medium text-white hover:bg-white/15 transition-colors"
               >
-                Set Custom
+                {m} min
               </button>
-            </form>
+            ))}
+            {sleepRemainingSeconds !== null && (
+              <button
+                type="button"
+                onClick={cancelSleepTimer}
+                className="px-4 py-2 rounded-full bg-rose-500/25 border border-rose-400/35 text-xs font-medium text-rose-200 hover:bg-rose-500/35 transition-colors"
+              >
+                Cancel Timer
+              </button>
+            )}
           </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const parsed = parseInt(customMinutes, 10);
+              if (!Number.isNaN(parsed) && parsed > 0) startSleepTimer(parsed);
+            }}
+            className="flex items-center gap-2.5 pt-2 border-t border-white/10"
+          >
+            <input
+              type="number"
+              aria-label="Custom sleep timer minutes"
+              min={1}
+              max={480}
+              value={customMinutes}
+              onChange={(e) => setCustomMinutes(e.target.value)}
+              className="h-11 w-24 px-4 rounded-full glass-input text-sm text-white font-mono-tabular"
+            />
+            <span className="text-xs text-[#C4B5FD]">minutes</span>
+            <button
+              type="submit"
+              className="h-11 px-5 rounded-full faliz-glow-btn text-xs font-semibold text-white ml-auto"
+            >
+              Start Custom Timer
+            </button>
+          </form>
         </section>
       </div>
     );
@@ -372,13 +463,18 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
   if (subPage === 'scan' || subPage === 'storage') {
     return (
       <div className="space-y-6 pb-10">
-        {renderHeader(subPage === 'scan' ? 'Scan Music' : 'Storage & Cache', true)}
+        <PageHeader
+          title={subPage === 'scan' ? 'Scan Music' : 'Storage & Cache'}
+          backLabel="Back to Settings"
+          onBack={() => setSubPage('root')}
+        />
 
-        <section className="rounded-3xl glass-surface-elevated p-6 space-y-5">
+        <section className="rounded-[24px] glass-surface-elevated p-5 sm:p-6 space-y-5">
           <div>
             <h2 className="text-base font-semibold text-white">Local Music Discovery</h2>
             <p className="text-xs text-[#C4B5FD] mt-0.5 font-mono-tabular">
-              {tracks.length} tracks indexed · {formatFileSize(totalBytes)} local audio
+              {tracks.length} {tracks.length === 1 ? 'track' : 'tracks'} indexed ·{' '}
+              {formatFileSize(totalBytes)} local audio
             </p>
             <p className="text-xs text-[#C4B5FD] mt-1">
               Supported formats: MP3, FLAC, WAV, AAC, M4A, OGG, OPUS, WEBM
@@ -390,7 +486,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
             <button
               type="button"
               onClick={() => void clearArtworkCache()}
-              className="h-11 px-4 rounded-full glass-surface text-xs font-medium text-white inline-flex items-center gap-2"
+              className="h-11 px-4 rounded-full glass-surface text-xs font-medium text-white hover:bg-white/15 inline-flex items-center gap-2 transition-colors"
             >
               <Trash2 className="w-4 h-4" />
               <span>Clear Cached Artwork</span>
@@ -412,11 +508,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
                 value={excludeInput}
                 onChange={(e) => setExcludeInput(e.target.value)}
                 placeholder="Folder name to exclude..."
-                className="h-10 flex-1 px-4 rounded-full glass-input text-sm text-white placeholder:text-[#C4B5FD]/60"
+                className="h-11 flex-1 px-4 rounded-full glass-input text-sm text-white placeholder:text-[#C4B5FD]/60"
               />
               <button
                 type="submit"
-                className="h-10 px-4 rounded-full faliz-glow-btn text-xs font-semibold text-white"
+                className="h-11 px-5 rounded-full faliz-glow-btn text-xs font-semibold text-white"
               >
                 Exclude
               </button>
@@ -429,11 +525,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
                     key={folder}
                     type="button"
                     onClick={() => removeExcludedFolder(folder)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-surface text-xs text-white"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-surface text-xs text-white hover:bg-white/15 transition-colors"
                   >
                     <FolderX className="w-3.5 h-3.5" />
                     <span>{folder}</span>
-                    <span>×</span>
+                    <span aria-hidden="true">×</span>
                   </button>
                 ))}
               </div>
@@ -447,9 +543,13 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
   if (subPage === 'appearance') {
     return (
       <div className="space-y-6 pb-10">
-        {renderHeader('Appearance & Profile', true)}
+        <PageHeader
+          title="Theme & Appearance"
+          backLabel="Back to Settings"
+          onBack={() => setSubPage('root')}
+        />
 
-        <section className="rounded-3xl glass-surface-elevated p-6 space-y-5">
+        <section className="rounded-[24px] glass-surface-elevated p-5 sm:p-6 space-y-5">
           <div className="space-y-2">
             <p className="text-sm font-semibold text-white">Listener Profile Name</p>
             <form
@@ -474,7 +574,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
             </form>
           </div>
 
-          <div className="space-y-2 pt-3 border-t border-white/10">
+          <div className="space-y-2.5 pt-3 border-t border-white/10">
             <p className="text-sm font-semibold text-white">Accent Lighting</p>
             <div className="flex flex-wrap gap-2">
               {(
@@ -488,10 +588,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
                   key={t.id}
                   type="button"
                   onClick={() => updatePreferences({ accentTheme: t.id })}
-                  className={`px-4 py-2 rounded-full text-xs font-medium ${
+                  className={`px-4 py-2 rounded-full text-xs font-medium transition-colors ${
                     preferences.accentTheme === t.id
                       ? 'faliz-glow-btn text-white'
-                      : 'glass-surface text-[#E9D5FF]'
+                      : 'glass-surface text-[#E9D5FF] hover:text-white'
                   }`}
                 >
                   {t.label}
@@ -500,10 +600,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
             </div>
           </div>
 
-          <div className="flex items-center justify-between pt-3 border-t border-white/10">
+          <div className="flex items-center justify-between gap-4 pt-3 border-t border-white/10">
             <div>
               <p className="text-sm font-medium text-white">Backdrop Tone</p>
-              <p className="text-xs text-[#C4B5FD]">Switch between Deep Violet and Soft Lavender Navy</p>
+              <p className="text-xs text-[#C4B5FD]">
+                Switch between Deep Violet and Soft Lavender Navy
+              </p>
             </div>
             <button
               type="button"
@@ -513,108 +615,279 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
                     preferences.backdropMode === 'deep_violet' ? 'soft_lavender' : 'deep_violet',
                 })
               }
-              className="px-4 py-1.5 rounded-full glass-surface text-xs font-semibold text-white"
+              className="px-4 py-2 rounded-full glass-surface text-xs font-semibold text-white hover:bg-white/15 transition-colors shrink-0"
             >
               {preferences.backdropMode === 'deep_violet' ? 'Deep Violet' : 'Soft Lavender'}
             </button>
           </div>
 
-          <div className="flex items-center justify-between pt-3 border-t border-white/10">
+          <div className="flex items-center justify-between gap-4 pt-3 border-t border-white/10">
             <div>
               <p className="text-sm font-medium text-white">Artwork Halo Glow</p>
-              <p className="text-xs text-[#C4B5FD]">Luminous gradient ring around Now Playing cover</p>
+              <p className="text-xs text-[#C4B5FD]">
+                Luminous gradient ring around Now Playing cover
+              </p>
             </div>
-            <button
-              type="button"
-              onClick={() => updatePreferences({ showArtworkGlow: !preferences.showArtworkGlow })}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold ${
-                preferences.showArtworkGlow ? 'faliz-glow-btn text-white' : 'glass-surface text-[#C4B5FD]'
-              }`}
-            >
-              {preferences.showArtworkGlow ? 'On' : 'Off'}
-            </button>
+            <GlassSwitch
+              checked={preferences.showArtworkGlow}
+              onChange={() => updatePreferences({ showArtworkGlow: !preferences.showArtworkGlow })}
+              ariaLabel="Artwork Halo Glow"
+            />
           </div>
         </section>
       </div>
     );
   }
+
+  const handleShareApp = async () => {
+    const shareUrl = window.location.origin;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'FALIZ MUSIC',
+          text: 'Check out FALIZ MUSIC — offline music player by GameSiteOnline.',
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // User dismissed native share sheet or share unavailable; fall back to clipboard
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setShareCopied(true);
+      window.setTimeout(() => setShareCopied(false), 2500);
+    } catch {
+      setShareCopied(false);
+    }
+  };
 
   if (subPage === 'about') {
     return (
       <div className="space-y-6 pb-10">
-        {renderHeader('About FALIZ MUSIC', true)}
+        <PageHeader
+          title="About FALIZ MUSIC"
+          backLabel="Back to Settings"
+          onBack={() => setSubPage('root')}
+        />
 
-        <section className="rounded-3xl glass-surface-elevated p-6 space-y-5">
-          <div className="flex items-center gap-4">
-            <img
-              src={APP_ICON_ART}
-              alt="FALIZ MUSIC"
-              referrerPolicy="no-referrer"
-              className="w-16 h-16 rounded-2xl object-cover border border-white/25"
-            />
-            <div>
-              <h2 className="text-xl font-bold text-white">FALIZ MUSIC</h2>
-              <p className="text-xs text-[#C4B5FD]">Version 1.0.0 · Offline Music Player</p>
-              <p className="text-xs text-[#E9D5FF] mt-0.5">
-                Developer: Fahad Mohamed · GameSiteOnline
-              </p>
-              <p className="text-[11px] font-mono-tabular text-[#C4B5FD]/80">
-                com.gamesiteonline.falizmusic
-              </p>
-            </div>
+        {/* Centered Brand Hero matching reference */}
+        <section className="flex flex-col items-center text-center pt-4 pb-2 space-y-2.5">
+          <img
+            src={APP_ICON_ART}
+            alt="FALIZ MUSIC"
+            referrerPolicy="no-referrer"
+            className="w-20 h-20 rounded-3xl object-cover border border-[#D8B4FE]/35 shadow-xl shadow-[#A855F7]/30"
+          />
+          <div className="space-y-0.5">
+            <h2 className="text-2xl font-bold tracking-tight text-white">FALIZ MUSIC</h2>
+            <p className="text-xs font-mono-tabular text-[#C4B5FD]">Version 1.0.0</p>
+            <p className="text-[11px] text-[#E9D5FF]/80">
+              Fahad Mohamed · GameSiteOnline
+            </p>
           </div>
+        </section>
 
-          <a
-            href="/downloads/FALIZ-MUSIC-source.zip"
-            download="FALIZ-MUSIC-source.zip"
-            className="w-full h-12 rounded-full faliz-glow-btn text-sm font-semibold text-white inline-flex items-center justify-center gap-2"
+        {/* Share Card */}
+        <section className="rounded-[24px] glass-surface overflow-hidden">
+          <button
+            type="button"
+            onClick={() => void handleShareApp()}
+            className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-white/[0.08] transition-colors min-h-[58px]"
           >
-            <Download className="w-4 h-4" />
-            <span>Download Complete Flutter Source ZIP</span>
-          </a>
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-[#E9D5FF] shrink-0">
+                {shareCopied ? (
+                  <Check className="w-4.5 h-4.5 text-emerald-300" />
+                ) : (
+                  <Share2 className="w-4.5 h-4.5" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-white">
+                  {shareCopied ? 'App Link Copied!' : 'Share FALIZ MUSIC'}
+                </p>
+                <p className="text-xs text-[#C4B5FD] truncate">
+                  Share this offline music player with friends
+                </p>
+              </div>
+            </div>
+            <ChevronRight className="w-5 h-5 text-[#C4B5FD] shrink-0" />
+          </button>
+        </section>
 
-          <p className="text-xs text-[#C4B5FD] leading-relaxed">
-            Includes the full 8-layer Flutter/Dart Android codebase, Gradle setup, adaptive icon/splash assets, unit/widget/integration tests, and build docs. Note: compiling a binary APK requires Flutter SDK &amp; Android SDK locally.
+        {/* Social Media & Contact */}
+        <section className="rounded-[24px] glass-surface p-4 sm:p-5 space-y-3.5">
+          <h3 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#C4B5FD] px-1">
+            Follow &amp; Connect
+          </h3>
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+            {SOCIAL_LINKS.map((item) => (
+              <a
+                key={item.id}
+                href={item.href}
+                target={item.external ? '_blank' : undefined}
+                rel={item.external ? 'noopener noreferrer' : undefined}
+                title={`${item.label} (${item.handle})`}
+                className="rounded-2xl bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 p-3 flex flex-col items-center justify-center gap-2 text-center transition-colors min-h-[82px]"
+              >
+                <img
+                  src={item.iconSrc}
+                  alt={item.label}
+                  className="w-8 h-8 rounded-lg object-contain shrink-0"
+                />
+                <span className="text-[11px] font-medium text-[#E9D5FF] leading-tight">
+                  {item.label}
+                </span>
+              </a>
+            ))}
+          </div>
+          <p className="text-[11px] text-[#C4B5FD] text-center truncate px-2">
+            gamesiteonlinetz@gmail.com · @gamesiteonline
           </p>
         </section>
+
+        {/* Privacy Policy & Terms of Service Card matching reference */}
+        <section className="rounded-[24px] glass-surface overflow-hidden divide-y divide-white/10">
+          <button
+            type="button"
+            onClick={() => setLegalModal('privacy')}
+            className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-white/[0.08] transition-colors min-h-[58px]"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-[#E9D5FF] shrink-0">
+                <ShieldCheck className="w-4.5 h-4.5" />
+              </div>
+              <span className="text-sm font-semibold text-white">Privacy Policy</span>
+            </div>
+            <ChevronRight className="w-5 h-5 text-[#C4B5FD] shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setLegalModal('terms')}
+            className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-white/[0.08] transition-colors min-h-[58px]"
+          >
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center text-[#E9D5FF] shrink-0">
+                <FileCheck2 className="w-4.5 h-4.5" />
+              </div>
+              <span className="text-sm font-semibold text-white">Terms of Service</span>
+            </div>
+            <ChevronRight className="w-5 h-5 text-[#C4B5FD] shrink-0" />
+          </button>
+        </section>
+
+        {/* Privacy / Terms Modal */}
+        {legalModal && (
+          <div
+            onClick={() => setLegalModal(null)}
+            className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-3xl glass-surface-elevated p-6 space-y-4"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-semibold text-white">
+                  {legalModal === 'privacy' ? 'Privacy Policy' : 'Terms of Service'}
+                </h3>
+                <button
+                  type="button"
+                  aria-label="Close"
+                  onClick={() => setLegalModal(null)}
+                  className="w-9 h-9 rounded-full glass-circle-btn flex items-center justify-center text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              {legalModal === 'privacy' ? (
+                <div className="space-y-2.5 text-xs sm:text-sm text-[#E9D5FF] leading-relaxed">
+                  <p>
+                    FALIZ MUSIC operates 100% locally and offline on your device. Imported audio files, cover artwork, playlists, and preferences are stored only in your browser&apos;s local storage (IndexedDB).
+                  </p>
+                  <p className="text-[#C4B5FD]">
+                    We do not collect, upload, or share your personal listening history or local music files with external servers. For support, contact gamesiteonlinetz@gmail.com.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2.5 text-xs sm:text-sm text-[#E9D5FF] leading-relaxed">
+                  <p>
+                    FALIZ MUSIC is developed by Fahad Mohamed (GameSiteOnline) for personal, offline audio playback and local music library organization.
+                  </p>
+                  <p className="text-[#C4B5FD]">
+                    You retain full ownership and responsibility for the local audio files you import into the player. External social links open official GameSiteOnline / developer channels.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     );
   }
 
-  // Screen 6 Root Settings List
+  // Root Settings List organized into PLAYBACK, AUDIO, LIBRARY, APPEARANCE, ABOUT
   return (
     <div className="space-y-6 pb-10">
-      {renderHeader('Settings', false)}
+      <PageHeader
+        title="Settings"
+        backLabel="Back to Home"
+        onBack={() => onNavigate?.('home')}
+      />
 
-      {/* Audio Settings */}
-      <section className="space-y-2.5">
-        <h2 className="text-xs font-semibold tracking-wide text-[#C4B5FD] px-1">
-          Audio Settings
+      {/* PLAYBACK */}
+      <section className="space-y-2">
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#C4B5FD] px-1">
+          Playback
         </h2>
-        <div className="space-y-2.5">
-          <SettingsRow
-            icon={Sliders}
-            title="Equalizer"
-            subtitle="Enhance your sound"
-            onClick={() => setSubPage('equalizer')}
-          />
+        <div className="space-y-2">
           <SettingsRow
             icon={Play}
-            title="Playback Settings"
-            subtitle="Shuffle, Repeat, Speed, Sleep Timer"
+            title="Playback Preferences"
+            subtitle={`Speed ${preferences.playbackSpeed.toFixed(2)}x · Shuffle · Repeat · Gapless`}
             onClick={() => setSubPage('playback')}
+          />
+          <SettingsRow
+            icon={Clock}
+            title="Sleep Timer"
+            subtitle={
+              sleepRemainingSeconds !== null
+                ? `Active · ${formatDuration(sleepRemainingSeconds)} remaining`
+                : 'Auto-pause after 15–90 min or custom timer'
+            }
+            onClick={() => setSubPage('sleep')}
           />
         </div>
       </section>
 
-      {/* Library */}
-      <section className="space-y-2.5">
-        <h2 className="text-xs font-semibold tracking-wide text-[#C4B5FD] px-1">Library</h2>
-        <div className="space-y-2.5">
+      {/* AUDIO */}
+      <section className="space-y-2">
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#C4B5FD] px-1">
+          Audio
+        </h2>
+        <SettingsRow
+          icon={Sliders}
+          title="Equalizer"
+          subtitle={
+            eqSettings.enabled
+              ? `${eqSettings.preset} preset · Bass ${eqSettings.bassBoost}%`
+              : 'Bypassed · Tap to enhance your sound'
+          }
+          onClick={() => setSubPage('equalizer')}
+        />
+      </section>
+
+      {/* LIBRARY */}
+      <section className="space-y-2">
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#C4B5FD] px-1">
+          Library
+        </h2>
+        <div className="space-y-2">
           <SettingsRow
             icon={Search}
             title="Scan Music"
-            subtitle="Find music on your device"
+            subtitle="Import local audio files & folders"
             onClick={() => setSubPage('scan')}
           />
           <SettingsRow
@@ -626,26 +899,68 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({ onNavigate }) =>
         </div>
       </section>
 
-      {/* Appearance */}
-      <section className="space-y-2.5">
-        <h2 className="text-xs font-semibold tracking-wide text-[#C4B5FD] px-1">Appearance</h2>
-        <SettingsRow
-          icon={Palette}
-          title="Theme"
-          subtitle="Purple Gradient · Profile & Artwork"
-          onClick={() => setSubPage('appearance')}
-        />
+      {/* APPEARANCE */}
+      <section className="space-y-2">
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#C4B5FD] px-1">
+          Appearance
+        </h2>
+        <div className="space-y-2">
+          <SettingsRow
+            icon={Palette}
+            title="Theme & Backdrop"
+            subtitle="Purple Gradient · Accent lighting & artwork halo"
+            onClick={() => setSubPage('appearance')}
+          />
+          <SettingsRow
+            icon={User}
+            title="Listener Profile"
+            subtitle={`${preferences.profileName} · Avatar & display name`}
+            onClick={() =>
+              onOpenProfileModal ? onOpenProfileModal() : setSubPage('appearance')
+            }
+          />
+        </div>
       </section>
 
-      {/* About */}
+      {/* ABOUT & SOCIAL MEDIA */}
       <section className="space-y-2.5">
-        <h2 className="text-xs font-semibold tracking-wide text-[#C4B5FD] px-1">About</h2>
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#C4B5FD] px-1">
+          About
+        </h2>
         <SettingsRow
           icon={Info}
           title="About FALIZ MUSIC"
-          subtitle="v1.0.0 · GameSiteOnline · Source ZIP"
+          subtitle="Version 1.0.0 · Share, Privacy Policy & Terms"
           onClick={() => setSubPage('about')}
         />
+
+        <div className="rounded-[20px] glass-surface p-4 space-y-3">
+          <div className="flex items-center justify-between px-0.5">
+            <p className="text-xs font-semibold text-white">Follow FALIZ MUSIC</p>
+            <span className="text-[11px] text-[#C4B5FD]">GameSiteOnline</span>
+          </div>
+          <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+            {SOCIAL_LINKS.map((item) => (
+              <a
+                key={item.id}
+                href={item.href}
+                target={item.external ? '_blank' : undefined}
+                rel={item.external ? 'noopener noreferrer' : undefined}
+                title={`${item.label} (${item.handle})`}
+                className="rounded-2xl bg-white/[0.06] hover:bg-white/[0.14] border border-white/10 py-2.5 px-2 flex flex-col items-center justify-center gap-1.5 text-center transition-colors"
+              >
+                <img
+                  src={item.iconSrc}
+                  alt={item.label}
+                  className="w-7 h-7 rounded-lg object-contain shrink-0"
+                />
+                <span className="text-[10px] font-medium text-[#E9D5FF] leading-tight">
+                  {item.label}
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
       </section>
     </div>
   );
@@ -662,7 +977,7 @@ const SettingsRow: React.FC<SettingsRowProps> = ({ icon: Icon, title, subtitle, 
   <button
     type="button"
     onClick={onClick}
-    className="w-full rounded-2xl glass-surface px-4 py-3.5 flex items-center gap-4 text-left hover:bg-white/[0.12] transition-colors min-h-[64px]"
+    className="w-full rounded-[20px] glass-surface px-4 py-3.5 flex items-center gap-4 text-left hover:bg-white/[0.11] transition-colors min-h-[64px]"
   >
     <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#A855F7]/30 to-[#3B82F6]/30 border border-white/20 flex items-center justify-center text-[#E9D5FF] shrink-0">
       <Icon className="w-5 h-5" />

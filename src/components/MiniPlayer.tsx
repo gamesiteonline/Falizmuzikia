@@ -1,5 +1,5 @@
 import React from 'react';
-import { Heart, Pause, Play, SkipForward } from 'lucide-react';
+import { Heart, Pause, Play, SkipBack, SkipForward } from 'lucide-react';
 import { useMusic } from '../context/MusicContext';
 import { ArtworkTile } from './ArtworkTile';
 
@@ -11,6 +11,7 @@ export const MiniPlayer: React.FC = () => {
     duration,
     togglePlayPause,
     playNext,
+    playPrevious,
     toggleFavorite,
     setIsNowPlayingOpen,
   } = useMusic();
@@ -20,23 +21,23 @@ export const MiniPlayer: React.FC = () => {
   const progressPct = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
 
   return (
-    <div className="rounded-full glass-pill-nav overflow-hidden px-3 py-1.5 relative">
+    <div className="rounded-[26px] glass-surface-elevated overflow-hidden px-3 py-1.5 relative">
       <div className="flex items-center gap-3">
         <button
           type="button"
           onClick={() => setIsNowPlayingOpen(true)}
-          className="flex flex-1 min-w-0 items-center gap-3 text-left min-h-[44px]"
+          className="flex flex-1 min-w-0 items-center gap-3 text-left min-h-[46px]"
         >
           <ArtworkTile
             src={currentTrack.artworkDataUrl}
             alt={currentTrack.title}
             sizeClass="w-10 h-10"
-            radiusClass="rounded-full"
+            radiusClass="rounded-xl"
             isPlaying={isPlaying}
           />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-medium text-white truncate">{currentTrack.title}</p>
-            <p className="text-xs text-white/65 truncate">{currentTrack.artist}</p>
+            <p className="text-sm font-semibold text-white truncate">{currentTrack.title}</p>
+            <p className="text-xs text-[#C4B5FD] truncate">{currentTrack.artist}</p>
           </div>
         </button>
 
@@ -45,20 +46,29 @@ export const MiniPlayer: React.FC = () => {
             type="button"
             aria-label={currentTrack.isFavorite ? 'Remove favorite' : 'Favorite'}
             onClick={() => void toggleFavorite(currentTrack.id)}
-            className="hidden sm:flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full text-white/75 hover:text-white"
+            className="hidden sm:flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full text-[#C4B5FD] hover:text-white transition-colors"
           >
             <Heart
               className={`w-4 h-4 ${
-                currentTrack.isFavorite ? 'fill-[#A855F7] text-[#A855F7]' : ''
+                currentTrack.isFavorite ? 'fill-[#EC4899] text-[#EC4899]' : ''
               }`}
             />
           </button>
 
           <button
             type="button"
+            aria-label="Previous track"
+            onClick={playPrevious}
+            className="hidden sm:flex w-9 h-9 rounded-full items-center justify-center text-[#E9D5FF] hover:text-white hover:bg-white/10 transition-colors"
+          >
+            <SkipBack className="w-4 h-4 fill-current" />
+          </button>
+
+          <button
+            type="button"
             aria-label={isPlaying ? 'Pause' : 'Play'}
             onClick={togglePlayPause}
-            className="w-10 h-10 rounded-full bg-[#A855F7] text-white flex items-center justify-center"
+            className="w-10 h-10 rounded-full faliz-glow-btn text-white flex items-center justify-center border border-white/25"
           >
             {isPlaying ? (
               <Pause className="w-4 h-4 fill-white" />
@@ -71,17 +81,17 @@ export const MiniPlayer: React.FC = () => {
             type="button"
             aria-label="Next track"
             onClick={playNext}
-            className="w-10 h-10 rounded-full flex items-center justify-center text-white/80 hover:text-white"
+            className="w-10 h-10 rounded-full flex items-center justify-center text-[#E9D5FF] hover:text-white hover:bg-white/10 transition-colors"
           >
-            <SkipForward className="w-4 h-4 fill-white" />
+            <SkipForward className="w-4 h-4 fill-current" />
           </button>
         </div>
       </div>
 
-      {/* Subtle bottom progress accent */}
-      <div className="absolute bottom-0 left-5 right-5 h-[2px] bg-white/10 rounded-full overflow-hidden">
+      {/* Subtle bottom gradient progress indicator */}
+      <div className="absolute bottom-0 left-4 right-4 h-[2.5px] bg-white/10 rounded-full overflow-hidden">
         <div
-          className="h-full bg-[#A855F7] transition-all duration-150"
+          className="h-full bg-gradient-to-r from-[#A855F7] via-[#EC4899] to-[#3B82F6] transition-all duration-150"
           style={{ width: `${progressPct}%` }}
         />
       </div>

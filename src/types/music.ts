@@ -101,6 +101,16 @@ export interface AppPreferences {
 
 export type NavTab = 'home' | 'library' | 'playlists' | 'settings';
 
+export type SettingsSubPage =
+  | 'root'
+  | 'equalizer'
+  | 'playback'
+  | 'sleep'
+  | 'scan'
+  | 'storage'
+  | 'appearance'
+  | 'about';
+
 export type DetailViewState =
   | { type: 'album'; name: string }
   | { type: 'artist'; name: string }

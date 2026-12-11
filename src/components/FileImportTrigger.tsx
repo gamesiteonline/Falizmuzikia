@@ -41,13 +41,9 @@ export const FileImportTrigger: React.FC<FileImportTriggerProps> = ({ compact = 
         type="button"
         disabled={isScanning}
         onClick={() => folderInputRef.current?.click()}
-        className={`inline-flex items-center justify-center gap-2 font-medium text-white rounded-xl transition-all whitespace-nowrap shrink-0 min-h-[44px] disabled:opacity-60 ${
+        className={`inline-flex items-center justify-center gap-2 font-semibold text-white rounded-full faliz-glow-btn whitespace-nowrap shrink-0 min-h-[44px] disabled:opacity-60 ${
           compact ? 'px-4 py-2 text-xs' : 'px-5 py-2.5 text-sm'
         }`}
-        style={{
-          background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary))',
-          boxShadow: '0 8px 24px color-mix(in srgb, var(--accent-primary) 28%, transparent)',
-        }}
       >
         <FolderOpen className="w-4 h-4" />
         <span>
@@ -61,7 +57,7 @@ export const FileImportTrigger: React.FC<FileImportTriggerProps> = ({ compact = 
         type="button"
         disabled={isScanning}
         onClick={() => fileInputRef.current?.click()}
-        className={`inline-flex items-center justify-center gap-2 font-medium text-slate-200 rounded-xl glass-surface hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 min-h-[44px] disabled:opacity-60 ${
+        className={`inline-flex items-center justify-center gap-2 font-medium text-[#E9D5FF] hover:text-white rounded-full glass-surface hover:bg-white/15 transition-colors whitespace-nowrap shrink-0 min-h-[44px] disabled:opacity-60 ${
           compact ? 'px-4 py-2 text-xs' : 'px-5 py-2.5 text-sm'
         }`}
       >

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Camera, User, X } from 'lucide-react';
 import { useMusic } from '../context/MusicContext';
 
@@ -12,11 +12,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
   const [nameDraft, setNameDraft] = useState(preferences.profileName);
   const avatarInputRef = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    if (open) {
+      setNameDraft(preferences.profileName);
+    }
+  }, [open, preferences.profileName]);
+
   if (!open) return null;
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    const cleaned = nameDraft.trim() || 'Listener';
+    const cleaned = nameDraft.trim() || 'Music Lover';
     updatePreferences({ profileName: cleaned });
     onClose();
   };
@@ -35,17 +41,23 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-3xl glass-surface-elevated p-6 space-y-5">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-3xl glass-surface-elevated p-6 space-y-5"
+      >
         <div className="flex items-center justify-between">
           <h3 className="text-base font-semibold text-white">Listener Profile</h3>
           <button
             type="button"
             aria-label="Close profile dialog"
             onClick={onClose}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-white/70 hover:text-white"
+            className="w-9 h-9 flex items-center justify-center rounded-full glass-circle-btn text-white"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
@@ -56,10 +68,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
                 src={preferences.profileAvatarDataUrl}
                 alt={`${preferences.profileName} avatar`}
                 referrerPolicy="no-referrer"
-                className="w-20 h-20 rounded-full object-cover border-2 border-white/25"
+                className="w-20 h-20 rounded-full object-cover border-2 border-[#D8B4FE]/40"
               />
             ) : (
-              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#A855F7] to-[#6366F1] flex items-center justify-center text-white text-2xl font-bold border-2 border-white/25">
+              <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#A855F7] to-[#EC4899] flex items-center justify-center text-white text-2xl font-bold border-2 border-[#D8B4FE]/40">
                 {preferences.profileName.charAt(0).toUpperCase() || <User className="w-8 h-8" />}
               </div>
             )}
@@ -67,7 +79,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
               type="button"
               aria-label="Change profile avatar"
               onClick={() => avatarInputRef.current?.click()}
-              className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-[#A855F7] text-white flex items-center justify-center border border-white/30 shadow-lg"
+              className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full faliz-glow-btn text-white flex items-center justify-center border border-white/30"
             >
               <Camera className="w-4 h-4" />
             </button>
@@ -83,7 +95,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
             <button
               type="button"
               onClick={() => updatePreferences({ profileAvatarDataUrl: null })}
-              className="text-xs text-white/60 hover:text-white"
+              className="text-xs text-[#C4B5FD] hover:text-white transition-colors"
             >
               Reset avatar photo
             </button>
@@ -92,7 +104,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
 
         <form onSubmit={handleSave} className="space-y-4">
           <div className="space-y-1.5">
-            <label htmlFor="profile-name-input" className="text-xs font-medium text-white/80">
+            <label htmlFor="profile-name-input" className="text-xs font-medium text-[#E9D5FF]">
               Profile Username
             </label>
             <input
@@ -102,7 +114,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
               value={nameDraft}
               onChange={(e) => setNameDraft(e.target.value)}
               placeholder="Enter your name..."
-              className="w-full h-11 px-3.5 rounded-xl glass-input text-sm text-white placeholder:text-white/40"
+              className="w-full h-11 px-4 rounded-full glass-input text-sm text-white placeholder:text-[#C4B5FD]/50"
               autoFocus
             />
           </div>
@@ -111,13 +123,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({ open, onClose }) => 
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl glass-surface text-xs font-medium text-white/80 hover:text-white"
+              className="px-4 py-2.5 rounded-full glass-surface text-xs font-medium text-[#E9D5FF] hover:text-white transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-5 py-2.5 rounded-xl bg-[#A855F7] hover:bg-[#9333EA] text-xs font-semibold text-white transition-colors"
+              className="px-5 py-2.5 rounded-full faliz-glow-btn text-xs font-semibold text-white"
             >
               Save Profile
             </button>
